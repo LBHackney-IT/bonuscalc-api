@@ -9,6 +9,7 @@ using BonusCalcApi.V1.Infrastructure;
 using BonusCalcApi.V1.UseCase;
 using FluentAssertions;
 using Hackney.Core.Sns;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NUnit.Framework;
 
@@ -33,7 +34,8 @@ namespace BonusCalcApi.Tests.V1.UseCase
 
             _classUnderTest = new RetryFailedWorkOrderEventUseCase(
                 _failedWorkOrderEventGatewayMock.Object,
-                _snsGatewayMock.Object);
+                _snsGatewayMock.Object,
+                NullLogger<RetryFailedWorkOrderEventUseCase>.Instance);
         }
 
         [Test]

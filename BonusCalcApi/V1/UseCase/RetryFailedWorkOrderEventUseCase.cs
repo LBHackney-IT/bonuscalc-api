@@ -6,6 +6,7 @@ using BonusCalcApi.V1.Gateways.Interfaces;
 using BonusCalcApi.V1.Infrastructure;
 using BonusCalcApi.V1.UseCase.Interfaces;
 using Hackney.Core.Sns;
+using Microsoft.Extensions.Logging;
 
 namespace BonusCalcApi.V1.UseCase
 {
@@ -15,11 +16,16 @@ namespace BonusCalcApi.V1.UseCase
 
         private readonly IFailedWorkOrderEventGateway _failedWorkOrderEventGateway;
         private readonly ISnsGateway _snsGateway;
+        private readonly ILogger<RetryFailedWorkOrderEventUseCase> _logger;
 
-        public RetryFailedWorkOrderEventUseCase(IFailedWorkOrderEventGateway failedWorkOrderEventGateway, ISnsGateway snsGateway)
+        public RetryFailedWorkOrderEventUseCase(
+            IFailedWorkOrderEventGateway failedWorkOrderEventGateway,
+            ISnsGateway snsGateway,
+            ILogger<RetryFailedWorkOrderEventUseCase> logger)
         {
             _failedWorkOrderEventGateway = failedWorkOrderEventGateway;
             _snsGateway = snsGateway;
+            _logger = logger;
         }
 
         public async Task<FailedWorkOrderEvent> ExecuteAsync(int failedEventId)
@@ -41,9 +47,23 @@ namespace BonusCalcApi.V1.UseCase
 
             // Republish the original event as it was received, so the listener processes it exactly as before.
             // The listener resolves the failure if it succeeds, or records another attempt if it fails again.
-            var originalEvent = JsonNode.Parse(failedWorkOrderEvent.MessageBody);
+            var messageGroupId = failedWorkOrderEvent.MessageGroupId ?? "fake";
 
-            await _snsGateway.Publish(originalEvent, repairsTopicArn, failedWorkOrderEvent.MessageGroupId ?? "fake");
+            try
+            {
+                var originalEvent = JsonNode.Parse(failedWorkOrderEvent.MessageBody);
+
+                await _snsGateway.Publish(originalEvent, repairsTopicArn, messageGroupId);
+            }
+            catch (Exception e)
+            {
+                _logger.LogError(e, "Failed to republish failed work order event {FailedEventId} for work order {WorkOrderId}. TopicArn: {TopicArn}; MessageGroupId: {MessageGroupId}; Error: {ErrorMessage}",
+                    failedWorkOrderEvent.Id, failedWorkOrderEvent.WorkOrderId, repairsTopicArn, messageGroupId, e.Message);
+                throw;
+            }
+
+            _logger.LogInformation("Republished failed work order event {FailedEventId} for work order {WorkOrderId} to {TopicArn}",
+                failedWorkOrderEvent.Id, failedWorkOrderEvent.WorkOrderId, repairsTopicArn);
 
             return failedWorkOrderEvent;
         }
