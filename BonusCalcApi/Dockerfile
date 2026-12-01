@@ -1,5 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0
 
+ARG LBHPACKAGESTOKEN
+ENV LBHPACKAGESTOKEN=$LBHPACKAGESTOKEN
 WORKDIR /app
 
 # Install dotnet-ef tool to run migrations
@@ -11,6 +13,7 @@ ENV PATH="$PATH:/root/.dotnet/tools"
 # Copy csproj and restore as distinct layers
 COPY ./BonusCalcApi.sln ./
 COPY ./BonusCalcApi/BonusCalcApi.csproj ./BonusCalcApi/
+COPY /NuGet.Config /root/.nuget/NuGet/NuGet.Config
 
 RUN dotnet restore ./BonusCalcApi/BonusCalcApi.csproj
 
