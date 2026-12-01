@@ -7,5 +7,7 @@ namespace BonusCalcApi.V1.Gateways.Interfaces
     public interface IFailedWorkOrderEventGateway
     {
         public Task<IEnumerable<FailedWorkOrderEvent>> GetFailedWorkOrderEventsAsync();
+
+        public Task<FailedWorkOrderEvent> GetFailedWorkOrderEventAsync(int id);
     }
 }
