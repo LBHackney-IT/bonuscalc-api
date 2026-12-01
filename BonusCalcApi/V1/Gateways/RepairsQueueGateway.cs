@@ -18,16 +18,32 @@ namespace BonusCalcApi.V1.Gateways
 
         public async Task SendAsync(FailedWorkOrderEvent failedWorkOrderEvent)
         {
-            var request = new SendMessageRequest
-            {
-                QueueUrl = QueueUrl(),
-                MessageBody = failedWorkOrderEvent.MessageBody,
-                MessageGroupId = failedWorkOrderEvent.MessageGroupId ?? "fake",
-                // The queue deduplicates on content, so without this a retry within 5 minutes of the last one would be dropped
-                MessageDeduplicationId = Guid.NewGuid().ToString()
-            };
+            string queueUrl = null;
 
-            await _sqs.SendMessageAsync(request);
+            try
+            {
+                queueUrl = QueueUrl();
+
+                var request = new SendMessageRequest
+                {
+                    QueueUrl = queueUrl,
+                    MessageBody = failedWorkOrderEvent.MessageBody,
+                    MessageGroupId = failedWorkOrderEvent.MessageGroupId ?? "fake",
+                    // The queue deduplicates on content, so without this a retry within 5 minutes of the last one would be dropped
+                    MessageDeduplicationId = Guid.NewGuid().ToString()
+                };
+
+                await _sqs.SendMessageAsync(request);
+            }
+            catch (Exception e)
+            {
+                // Written to the console as ILogger only logs to the console in development, and this needs to reach CloudWatch
+                Console.WriteLine(
+                    $"Failed to send failed work order event {failedWorkOrderEvent.Id} for work order {failedWorkOrderEvent.WorkOrderId} to the listener queue. " +
+                    $"QueueUrl: {queueUrl ?? "(not set)"}; Region: {_sqs.Config.RegionEndpoint?.SystemName ?? "(not set)"}; " +
+                    $"Error: {e.GetType().FullName}: {e.Message}{Environment.NewLine}{e}");
+                throw;
+            }
         }
 
         // Built from the queue ARN (arn:aws:sqs:{region}:{account}:{name}) as that's what is stored in SSM
