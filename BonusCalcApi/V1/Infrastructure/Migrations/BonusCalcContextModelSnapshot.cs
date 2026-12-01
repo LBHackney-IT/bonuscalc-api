@@ -920,6 +920,36 @@ namespace V1.Infrastructure.Migrations
                     b.ToTable("people", (string)null);
                 });
 
+            modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.ProcessedWorkOrder", b =>
+                {
+                    b.Property<string>("WorkOrderId")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("work_order_id");
+
+                    b.Property<string>("OperativeId")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("operative_id");
+
+                    b.Property<Guid>("LastEventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_event_id");
+
+                    b.Property<DateTime>("LastEventTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_event_time");
+
+                    b.Property<DateTime>("LastProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_processed_at");
+
+                    b.HasKey("WorkOrderId", "OperativeId")
+                        .HasName("pk_processed_work_orders");
+
+                    b.ToTable("processed_work_orders", (string)null);
+                });
+
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.Scheme", b =>
                 {
                     b.Property<int>("Id")
