@@ -119,6 +119,15 @@ resources:
                   Action:
                     - "sqs:SendMessage"
                   Resource: ${ssm:/sqs-queue/${self:provider.stage}/repairs/arn}
+                # The queue is encrypted with a customer managed key, so sending to it also needs access to that key
+                - Effect: Allow
+                  Action:
+                    - "kms:GenerateDataKey"
+                    - "kms:Decrypt"
+                  Resource: "*"
+                  Condition:
+                    ForAnyValue:StringEquals:
+                      kms:ResourceAliases: alias/housing-${self:provider.stage}-cmk
           - PolicyName: lambdaInvocation
             PolicyDocument:
               Version: '2012-10-17'
