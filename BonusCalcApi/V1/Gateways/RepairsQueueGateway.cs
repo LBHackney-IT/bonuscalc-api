@@ -4,16 +4,19 @@ using Amazon.SQS;
 using Amazon.SQS.Model;
 using BonusCalcApi.V1.Gateways.Interfaces;
 using BonusCalcApi.V1.Infrastructure;
+using Microsoft.Extensions.Logging;
 
 namespace BonusCalcApi.V1.Gateways
 {
     public class RepairsQueueGateway : IRepairsQueueGateway
     {
         private readonly IAmazonSQS _sqs;
+        private readonly ILogger<RepairsQueueGateway> _logger;
 
-        public RepairsQueueGateway(IAmazonSQS sqs)
+        public RepairsQueueGateway(IAmazonSQS sqs, ILogger<RepairsQueueGateway> logger)
         {
             _sqs = sqs;
+            _logger = logger;
         }
 
         public async Task SendAsync(FailedWorkOrderEvent failedWorkOrderEvent)
@@ -37,11 +40,8 @@ namespace BonusCalcApi.V1.Gateways
             }
             catch (Exception e)
             {
-                // Written to the console as ILogger only logs to the console in development, and this needs to reach CloudWatch
-                Console.WriteLine(
-                    $"Failed to send failed work order event {failedWorkOrderEvent.Id} for work order {failedWorkOrderEvent.WorkOrderId} to the listener queue. " +
-                    $"QueueUrl: {queueUrl ?? "(not set)"}; Region: {_sqs.Config.RegionEndpoint?.SystemName ?? "(not set)"}; " +
-                    $"Error: {e.GetType().FullName}: {e.Message}{Environment.NewLine}{e}");
+                _logger.LogError(e, "Failed to send failed work order event {FailedEventId} for work order {WorkOrderId} to the listener queue. QueueUrl: {QueueUrl}; Region: {Region}; Error: {ErrorMessage}",
+                    failedWorkOrderEvent.Id, failedWorkOrderEvent.WorkOrderId, queueUrl ?? "(not set)", _sqs.Config.RegionEndpoint?.SystemName ?? "(not set)", e.Message);
                 throw;
             }
         }
