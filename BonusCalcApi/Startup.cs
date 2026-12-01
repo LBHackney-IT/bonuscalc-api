@@ -167,6 +167,7 @@ namespace BonusCalcApi
         {
             services.AddScoped<IBandChangeGateway, BandChangeGateway>();
             services.AddScoped<IBonusPeriodGateway, BonusPeriodGateway>();
+            services.AddScoped<IFailedWorkOrderEventGateway, FailedWorkOrderEventGateway>();
             services.AddScoped<IOperativeGateway, OperativeGateway>();
             services.AddScoped<IOperativeProjectionGateway, OperativeProjectionGateway>();
             services.AddScoped<IOutOfHoursSummaryGateway, OutOfHoursSummaryGateway>();
@@ -186,6 +187,7 @@ namespace BonusCalcApi
             services.AddTransient<IGetBonusPeriodsUseCase, GetBonusPeriodsUseCase>();
             services.AddTransient<IGetBonusPeriodUseCase, GetBonusPeriodUseCase>();
             services.AddTransient<IGetCurrentBonusPeriodsUseCase, GetCurrentBonusPeriodsUseCase>();
+            services.AddTransient<IGetFailedWorkOrderEventsUseCase, GetFailedWorkOrderEventsUseCase>();
             services.AddTransient<IGetBandChangeUseCase, GetBandChangeUseCase>();
             services.AddTransient<IGetBandChangesUseCase, GetBandChangesUseCase>();
             services.AddTransient<IGetBandChangeAuthorisationsUseCase, GetBandChangeAuthorisationsUseCase>();

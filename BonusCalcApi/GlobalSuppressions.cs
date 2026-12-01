@@ -13,3 +13,4 @@ using System.Diagnostics.CodeAnalysis;
 [assembly: SuppressMessage("Performance", "CA1825:Avoid zero-length array allocations.", Justification = "<Pending>", Scope = "type", Target = "~T:BonusCalcApi.V1.Controllers.PayBandsController")]
 [assembly: SuppressMessage("Performance", "CA1825:Avoid zero-length array allocations.", Justification = "<Pending>", Scope = "type", Target = "~T:BonusCalcApi.V1.Controllers.HealthCheckController")]
 [assembly: SuppressMessage("Performance", "CA1825:Avoid zero-length array allocations.", Justification = "<Pending>", Scope = "type", Target = "~T:BonusCalcApi.V1.Controllers.WeeksController")]
+[assembly: SuppressMessage("Performance", "CA1825:Avoid zero-length array allocations.", Justification = "<Pending>", Scope = "type", Target = "~T:BonusCalcApi.V1.Controllers.FailedWorkOrderEventsController")]

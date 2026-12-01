@@ -314,6 +314,28 @@ namespace BonusCalcApi.V1.Factories
             };
         }
 
+        public static FailedWorkOrderEventResponse ToResponse(this FailedWorkOrderEvent failedWorkOrderEvent)
+        {
+            return new FailedWorkOrderEventResponse
+            {
+                Id = failedWorkOrderEvent.Id,
+                WorkOrderId = failedWorkOrderEvent.WorkOrderId,
+                OperativeId = failedWorkOrderEvent.OperativeId,
+                FailureReason = failedWorkOrderEvent.FailureReason,
+                ErrorMessage = failedWorkOrderEvent.ErrorMessage,
+                ClosedAt = failedWorkOrderEvent.ClosedAt,
+                EventId = failedWorkOrderEvent.EventId,
+                EventTime = failedWorkOrderEvent.EventTime,
+                SqsMessageId = failedWorkOrderEvent.SqsMessageId,
+                Status = failedWorkOrderEvent.Status,
+                AttemptCount = failedWorkOrderEvent.AttemptCount,
+                FirstFailedAt = failedWorkOrderEvent.FirstFailedAt,
+                LastFailedAt = failedWorkOrderEvent.LastFailedAt,
+                ResolvedAt = failedWorkOrderEvent.ResolvedAt,
+                ResolvedBy = failedWorkOrderEvent.ResolvedBy
+            };
+        }
+
         public static WorkElementResponse ToResponse(this WorkElement workElement)
         {
             return new WorkElementResponse

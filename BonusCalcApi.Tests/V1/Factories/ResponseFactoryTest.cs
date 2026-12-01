@@ -199,5 +199,20 @@ namespace BonusCalcApi.Tests.V1.Factories
             weeklySummaryResponse.ProjectedValue.Should().Be(weeklySummary.ProjectedValue);
             weeklySummaryResponse.ReportSentAt.Should().Be(weeklySummary.ReportSentAt);
         }
+
+        [Test]
+        public void FailedWorkOrderEventResponseMapsCorrectly()
+        {
+            // Arrange
+            var failedWorkOrderEvent = _fixture.Create<FailedWorkOrderEvent>();
+
+            // Act
+            var response = failedWorkOrderEvent.ToResponse();
+
+            // Assert
+            response.Should().BeEquivalentTo(failedWorkOrderEvent, options => options
+                .Excluding(f => f.MessageBody)
+                .Excluding(f => f.MessageGroupId));
+        }
     }
 }
