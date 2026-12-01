@@ -19,7 +19,7 @@ namespace V1.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "6.0.6")
+                .HasAnnotation("ProductVersion", "8.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "band_change_decision", new[] { "approved", "rejected" });
@@ -190,7 +190,7 @@ namespace V1.Infrastructure.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasPrecision(8, 2)
-                        .HasColumnType("numeric(8,2)[]")
+                        .HasColumnType("numeric[]")
                         .HasColumnName("rates")
                         .HasDefaultValueSql("ARRAY[]::numeric(8,2)[]");
 
@@ -198,6 +198,108 @@ namespace V1.Infrastructure.Migrations
                         .HasName("pk_bonus_rates");
 
                     b.ToTable("bonus_rates", (string)null);
+                });
+
+            modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.FailedWorkOrderEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AttemptCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("attempt_count");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text")
+                        .HasColumnName("error_message");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<DateTime>("EventTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("event_time");
+
+                    b.Property<string>("FailureReason")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<DateTime>("FirstFailedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_failed_at");
+
+                    b.Property<DateTime>("LastFailedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_failed_at");
+
+                    b.Property<string>("MessageBody")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("message_body");
+
+                    b.Property<string>("MessageGroupId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("message_group_id");
+
+                    b.Property<string>("OperativeId")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("operative_id");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("ResolvedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("resolved_by");
+
+                    b.Property<string>("SqsMessageId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("sqs_message_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Pending")
+                        .HasColumnName("status");
+
+                    b.Property<string>("WorkOrderId")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("work_order_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_failed_work_order_events");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_failed_work_order_events_status");
+
+                    b.HasIndex("WorkOrderId", "OperativeId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_failed_work_order_events_work_order_id_operative_id");
+
+                    b.ToTable("failed_work_order_events", (string)null);
                 });
 
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.Operative", b =>
@@ -386,7 +488,7 @@ namespace V1.Infrastructure.Migrations
 
                     b.ToTable((string)null);
 
-                    b.ToView("operative_projections");
+                    b.ToView("operative_projections", (string)null);
                 });
 
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.OperativeSummary", b =>
@@ -461,7 +563,7 @@ namespace V1.Infrastructure.Migrations
 
                     b.ToTable((string)null);
 
-                    b.ToView("operative_summaries");
+                    b.ToView("operative_summaries", (string)null);
                 });
 
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.OutOfHoursSummary", b =>
@@ -498,7 +600,7 @@ namespace V1.Infrastructure.Migrations
 
                     b.ToTable((string)null);
 
-                    b.ToView("out_of_hours_summaries");
+                    b.ToView("out_of_hours_summaries", (string)null);
                 });
 
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.OvertimeSummary", b =>
@@ -535,7 +637,7 @@ namespace V1.Infrastructure.Migrations
 
                     b.ToTable((string)null);
 
-                    b.ToView("overtime_summaries");
+                    b.ToView("overtime_summaries", (string)null);
                 });
 
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.PayBand", b =>
@@ -818,6 +920,36 @@ namespace V1.Infrastructure.Migrations
                     b.ToTable("people", (string)null);
                 });
 
+            modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.ProcessedWorkOrder", b =>
+                {
+                    b.Property<string>("WorkOrderId")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("work_order_id");
+
+                    b.Property<string>("OperativeId")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("operative_id");
+
+                    b.Property<Guid>("LastEventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_event_id");
+
+                    b.Property<DateTime>("LastEventTime")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_event_time");
+
+                    b.Property<DateTime>("LastProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_processed_at");
+
+                    b.HasKey("WorkOrderId", "OperativeId")
+                        .HasName("pk_processed_work_orders");
+
+                    b.ToTable("processed_work_orders", (string)null);
+                });
+
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.Scheme", b =>
                 {
                     b.Property<int>("Id")
@@ -892,7 +1024,7 @@ namespace V1.Infrastructure.Migrations
 
                     b.ToTable((string)null);
 
-                    b.ToView("summaries");
+                    b.ToView("summaries", (string)null);
                 });
 
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.Timesheet", b =>
@@ -1090,7 +1222,7 @@ namespace V1.Infrastructure.Migrations
 
                     b.ToTable((string)null);
 
-                    b.ToView("weekly_summaries");
+                    b.ToView("weekly_summaries", (string)null);
                 });
 
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.WorkElement", b =>
@@ -1150,7 +1282,7 @@ namespace V1.Infrastructure.Migrations
 
                     b.ToTable((string)null);
 
-                    b.ToView("work_elements");
+                    b.ToView("work_elements", (string)null);
                 });
 
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.BandChange", b =>
@@ -1387,7 +1519,7 @@ namespace V1.Infrastructure.Migrations
                     b.HasOne("BonusCalcApi.V1.Infrastructure.BonusRate", "BonusRate")
                         .WithMany()
                         .HasForeignKey("RateCode")
-                        .HasConstraintName("fk_trades_bonus_rates_bonus_rate_id");
+                        .HasConstraintName("fk_trades_bonus_rates_rate_code");
 
                     b.Navigation("BonusRate");
                 });
@@ -1414,7 +1546,7 @@ namespace V1.Infrastructure.Migrations
                     b.HasOne("BonusCalcApi.V1.Infrastructure.BandChange", null)
                         .WithMany("WeeklySummaries")
                         .HasForeignKey("SummaryId")
-                        .HasConstraintName("fk_weekly_summaries_band_changes_band_change_id");
+                        .HasConstraintName("fk_weekly_summaries_band_changes_summary_id");
 
                     b.HasOne("BonusCalcApi.V1.Infrastructure.Summary", null)
                         .WithMany("WeeklySummaries")

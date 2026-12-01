@@ -13,6 +13,8 @@ namespace BonusCalcApi.V1.Infrastructure
         public DbSet<BandChange> BandChanges { get; set; }
         public DbSet<BonusPeriod> BonusPeriods { get; set; }
         public DbSet<BonusRate> BonusRates { get; set; }
+        public DbSet<FailedWorkOrderEvent> FailedWorkOrderEvents { get; set; }
+        public DbSet<ProcessedWorkOrder> ProcessedWorkOrders { get; set; }
         public DbSet<Operative> Operatives { get; set; }
         public DbSet<OperativeProjection> OperativeProjections { get; set; }
         public DbSet<OperativeSummary> OperativeSummaries { get; set; }
@@ -347,6 +349,24 @@ namespace BonusCalcApi.V1.Infrastructure
                 .HasOne(w => w.BonusPeriod)
                 .WithMany(bp => bp.Weeks)
                 .HasForeignKey(w => w.BonusPeriodId);
+
+            modelBuilder.Entity<ProcessedWorkOrder>()
+                .HasKey(p => new { p.WorkOrderId, p.OperativeId });
+
+            modelBuilder.Entity<FailedWorkOrderEvent>()
+                .HasIndex(f => new { f.WorkOrderId, f.OperativeId })
+                .IsUnique();
+
+            modelBuilder.Entity<FailedWorkOrderEvent>()
+                .HasIndex(f => f.Status);
+
+            modelBuilder.Entity<FailedWorkOrderEvent>()
+                .Property(f => f.Status)
+                .HasDefaultValue("Pending");
+
+            modelBuilder.Entity<FailedWorkOrderEvent>()
+                .Property(f => f.AttemptCount)
+                .HasDefaultValue(1);
 
             modelBuilder.Entity<Summary>()
                 .ToView("summaries")
