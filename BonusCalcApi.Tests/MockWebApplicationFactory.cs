@@ -1,5 +1,5 @@
 using BonusCalcApi.V1.Infrastructure;
-using Hackney.Core.Sns;
+using BonusCalcApi.V1.Gateways.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -32,14 +32,14 @@ namespace BonusCalcApi.Tests
                 dbContext.Database.Migrate();
             });
 
-            // Don't publish to a real topic when retrying failed work order events
+            // Don't send to a real queue when retrying failed work order events
             builder.ConfigureTestServices(services =>
             {
-                services.AddSingleton(SnsGatewayMock.Object);
+                services.AddSingleton(RepairsQueueGatewayMock.Object);
             });
         }
         public BonusCalcContext Context { get; set; }
 
-        public Mock<ISnsGateway> SnsGatewayMock { get; } = new Mock<ISnsGateway>();
+        public Mock<IRepairsQueueGateway> RepairsQueueGatewayMock { get; } = new Mock<IRepairsQueueGateway>();
     }
 }

@@ -38,7 +38,7 @@ functions:
       SENTRY_DSN: ${ssm:/bonuscalc-api/${self:provider.stage}/sentry-dsn}
       SENTRY_RELEASE: ${env:CIRCLE_SHA1}
       SENTRY_ENVIRONMENT: ${self:provider.stage}
-      REPAIRS_SNS_ARN: ${ssm:/sns-topic/${self:provider.stage}/repairs/arn}
+      REPAIRS_SQS_QUEUE_ARN: ${ssm:/sqs-queue/${self:provider.stage}/repairs/arn}
     events:
       - http:
           path: /{proxy+}
@@ -110,15 +110,15 @@ resources:
                       - ""
                       - - "arn:aws:s3:::"
                         - "Ref": "ServerlessDeploymentBucket"
-          - PolicyName: postToSns
+          - PolicyName: repairsQueueAccess
             PolicyDocument:
               Version: '2012-10-17'
               Statement:
-                # Used to retry failed work order events by republishing them to the repairs topic
+                # Used to retry failed work order events by sending them back to the listener's queue
                 - Effect: Allow
                   Action:
-                    - "sns:Publish"
-                  Resource: ${ssm:/sns-topic/${self:provider.stage}/repairs/arn}
+                    - "sqs:SendMessage"
+                  Resource: ${ssm:/sqs-queue/${self:provider.stage}/repairs/arn}
           - PolicyName: lambdaInvocation
             PolicyDocument:
               Version: '2012-10-17'

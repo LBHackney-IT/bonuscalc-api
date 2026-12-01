@@ -5,8 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using BonusCalcApi.V1.Controllers;
+using Amazon.SQS;
 using Amazon.XRay.Recorder.Handlers.AwsSdk;
-using Hackney.Core.Sns;
 using BonusCalcApi.V1.Controllers.Helpers;
 using BonusCalcApi.V1.Gateways;
 using BonusCalcApi.V1.Gateways.Interfaces;
@@ -191,9 +191,9 @@ namespace BonusCalcApi
             services.AddTransient<IGetFailedWorkOrderEventsUseCase, GetFailedWorkOrderEventsUseCase>();
             services.AddTransient<IRetryFailedWorkOrderEventUseCase, RetryFailedWorkOrderEventUseCase>();
 
-            // Used to retry failed work order events by republishing them to the repairs topic
-            services.ConfigureSns();
-            services.AddSnsGateway();
+            // Used to retry failed work order events by sending them back to the listener's queue
+            services.AddAWSService<IAmazonSQS>();
+            services.AddScoped<IRepairsQueueGateway, RepairsQueueGateway>();
             services.AddTransient<IGetBandChangeUseCase, GetBandChangeUseCase>();
             services.AddTransient<IGetBandChangesUseCase, GetBandChangesUseCase>();
             services.AddTransient<IGetBandChangeAuthorisationsUseCase, GetBandChangeAuthorisationsUseCase>();

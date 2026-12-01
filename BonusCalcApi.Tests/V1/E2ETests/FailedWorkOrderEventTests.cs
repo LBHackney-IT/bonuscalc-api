@@ -1,7 +1,6 @@
 using BonusCalcApi.V1.Boundary.Response;
 using BonusCalcApi.V1.Infrastructure;
 using FluentAssertions;
-using Hackney.Core.Sns;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NUnit.Framework;
@@ -9,7 +8,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
-using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 
 namespace BonusCalcApi.Tests.V1.E2ETests
@@ -56,9 +54,6 @@ namespace BonusCalcApi.Tests.V1.E2ETests
         public async Task CanRetryFailedWorkOrderEvent()
         {
             // Arrange
-            const string topicArn = "arn:aws:sns:eu-west-2:123456789012:repairs.fifo";
-            Environment.SetEnvironmentVariable("REPAIRS_SNS_ARN", topicArn);
-
             var pending = await SeedFailedWorkOrderEvent("10000001", "Pending");
 
             // Act
@@ -72,11 +67,9 @@ namespace BonusCalcApi.Tests.V1.E2ETests
             // The listener updates the status once it has processed the event again
             response.Status.Should().Be("Pending");
 
-            // The original event is republished to the repairs topic as it was received
-            SnsGatewayMock.Verify(x => x.Publish(
-                It.Is<JsonNode>(n => n.ToJsonString() == JsonNode.Parse(pending.MessageBody).ToJsonString()),
-                topicArn,
-                pending.MessageGroupId), Times.Once);
+            // The original message is sent back to the listener's queue
+            RepairsQueueGatewayMock.Verify(x => x.SendAsync(
+                It.Is<FailedWorkOrderEvent>(f => f.Id == pending.Id && f.MessageBody == pending.MessageBody && f.MessageGroupId == pending.MessageGroupId)), Times.Once);
         }
 
         [Test]
@@ -93,7 +86,7 @@ namespace BonusCalcApi.Tests.V1.E2ETests
             code.Should().Be(HttpStatusCode.NotFound);
             response.Should().Be(failedEventId);
 
-            SnsGatewayMock.Verify(x => x.Publish(It.IsAny<JsonNode>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            RepairsQueueGatewayMock.Verify(x => x.SendAsync(It.IsAny<FailedWorkOrderEvent>()), Times.Never);
         }
 
         [Test]
@@ -110,7 +103,7 @@ namespace BonusCalcApi.Tests.V1.E2ETests
             code.Should().Be(HttpStatusCode.UnprocessableEntity);
             response.Detail.Should().Be($"Failed work order event {resolved.Id} is Resolved, so it cannot be retried");
 
-            SnsGatewayMock.Verify(x => x.Publish(It.IsAny<JsonNode>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            RepairsQueueGatewayMock.Verify(x => x.SendAsync(It.IsAny<FailedWorkOrderEvent>()), Times.Never);
         }
 
         private async Task<FailedWorkOrderEvent> SeedFailedWorkOrderEvent(string workOrderId, string status)

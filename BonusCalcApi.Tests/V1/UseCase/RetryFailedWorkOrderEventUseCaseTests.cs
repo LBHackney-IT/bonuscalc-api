@@ -1,5 +1,4 @@
 using System;
-using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using AutoFixture;
 using BonusCalcApi.Tests.V1.Helpers;
@@ -8,7 +7,6 @@ using BonusCalcApi.V1.Gateways.Interfaces;
 using BonusCalcApi.V1.Infrastructure;
 using BonusCalcApi.V1.UseCase;
 using FluentAssertions;
-using Hackney.Core.Sns;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NUnit.Framework;
@@ -20,8 +18,7 @@ namespace BonusCalcApi.Tests.V1.UseCase
         private RetryFailedWorkOrderEventUseCase _classUnderTest;
         private Fixture _fixture;
         private Mock<IFailedWorkOrderEventGateway> _failedWorkOrderEventGatewayMock;
-        private Mock<ISnsGateway> _snsGatewayMock;
-        private const string TopicArn = "arn:aws:sns:eu-west-2:123456789012:repairs.fifo";
+        private Mock<IRepairsQueueGateway> _repairsQueueGatewayMock;
 
         [SetUp]
         public void Setup()
@@ -29,17 +26,16 @@ namespace BonusCalcApi.Tests.V1.UseCase
             _fixture = FixtureHelpers.Fixture;
 
             _failedWorkOrderEventGatewayMock = new Mock<IFailedWorkOrderEventGateway>();
-            _snsGatewayMock = new Mock<ISnsGateway>();
-            Environment.SetEnvironmentVariable("REPAIRS_SNS_ARN", TopicArn);
+            _repairsQueueGatewayMock = new Mock<IRepairsQueueGateway>();
 
             _classUnderTest = new RetryFailedWorkOrderEventUseCase(
                 _failedWorkOrderEventGatewayMock.Object,
-                _snsGatewayMock.Object,
+                _repairsQueueGatewayMock.Object,
                 NullLogger<RetryFailedWorkOrderEventUseCase>.Instance);
         }
 
         [Test]
-        public async Task RepublishesPendingFailedWorkOrderEvent()
+        public async Task SendsPendingFailedWorkOrderEventToTheQueue()
         {
             // Arrange
             var failedWorkOrderEvent = CreateExistingFailedWorkOrderEvent("Pending");
@@ -49,10 +45,7 @@ namespace BonusCalcApi.Tests.V1.UseCase
 
             // Assert
             result.Should().BeSameAs(failedWorkOrderEvent);
-            _snsGatewayMock.Verify(x => x.Publish(
-                It.Is<JsonNode>(n => n.ToJsonString() == JsonNode.Parse(failedWorkOrderEvent.MessageBody).ToJsonString()),
-                TopicArn,
-                failedWorkOrderEvent.MessageGroupId), Times.Once);
+            _repairsQueueGatewayMock.Verify(x => x.SendAsync(failedWorkOrderEvent), Times.Once);
         }
 
         [Test]
@@ -85,7 +78,7 @@ namespace BonusCalcApi.Tests.V1.UseCase
 
             // Assert
             result.Should().BeNull();
-            _snsGatewayMock.Verify(x => x.Publish(It.IsAny<JsonNode>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            _repairsQueueGatewayMock.Verify(x => x.SendAsync(It.IsAny<FailedWorkOrderEvent>()), Times.Never);
         }
 
         [Test]
@@ -100,7 +93,7 @@ namespace BonusCalcApi.Tests.V1.UseCase
             // Assert
             await act.Should().ThrowAsync<ResourceNotProcessableException>()
                 .WithMessage($"Failed work order event {failedWorkOrderEvent.Id} is Resolved, so it cannot be retried");
-            _snsGatewayMock.Verify(x => x.Publish(It.IsAny<JsonNode>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            _repairsQueueGatewayMock.Verify(x => x.SendAsync(It.IsAny<FailedWorkOrderEvent>()), Times.Never);
         }
 
         private FailedWorkOrderEvent CreateExistingFailedWorkOrderEvent(string status)
