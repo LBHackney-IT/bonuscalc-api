@@ -233,8 +233,7 @@ namespace V1.Infrastructure.Migrations
 
                     b.Property<string>("FailureReason")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
+                        .HasColumnType("text")
                         .HasColumnName("failure_reason");
 
                     b.Property<DateTime>("FirstFailedAt")
@@ -251,14 +250,12 @@ namespace V1.Infrastructure.Migrations
                         .HasColumnName("message_body");
 
                     b.Property<string>("MessageGroupId")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
+                        .HasColumnType("text")
                         .HasColumnName("message_group_id");
 
                     b.Property<string>("OperativeId")
                         .IsRequired()
-                        .HasMaxLength(6)
-                        .HasColumnType("character varying(6)")
+                        .HasColumnType("text")
                         .HasColumnName("operative_id");
 
                     b.Property<DateTime?>("ResolvedAt")
@@ -266,27 +263,23 @@ namespace V1.Infrastructure.Migrations
                         .HasColumnName("resolved_at");
 
                     b.Property<string>("ResolvedBy")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
+                        .HasColumnType("text")
                         .HasColumnName("resolved_by");
 
                     b.Property<string>("SqsMessageId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
+                        .HasColumnType("text")
                         .HasColumnName("sqs_message_id");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
+                        .HasColumnType("text")
                         .HasDefaultValue("Pending")
                         .HasColumnName("status");
 
                     b.Property<string>("WorkOrderId")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
+                        .HasColumnType("text")
                         .HasColumnName("work_order_id");
 
                     b.HasKey("Id")
@@ -923,13 +916,11 @@ namespace V1.Infrastructure.Migrations
             modelBuilder.Entity("BonusCalcApi.V1.Infrastructure.ProcessedWorkOrder", b =>
                 {
                     b.Property<string>("WorkOrderId")
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
+                        .HasColumnType("text")
                         .HasColumnName("work_order_id");
 
                     b.Property<string>("OperativeId")
-                        .HasMaxLength(6)
-                        .HasColumnType("character varying(6)")
+                        .HasColumnType("text")
                         .HasColumnName("operative_id");
 
                     b.Property<Guid>("LastEventId")
