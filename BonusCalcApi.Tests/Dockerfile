@@ -3,8 +3,6 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0
 # disable microsoft telemetry
 ENV DOTNET_CLI_TELEMETRY_OPTOUT='true'
 
-ARG LBHPACKAGESTOKEN
-ENV LBHPACKAGESTOKEN=$LBHPACKAGESTOKEN
 WORKDIR /app
 
 # Install dotnet-ef tool to run migrations
@@ -23,7 +21,6 @@ ENV PATH="$PATH:/root/.dotnet/tools"
 COPY ./BonusCalcApi.sln ./
 COPY ./BonusCalcApi/BonusCalcApi.csproj ./BonusCalcApi/
 COPY ./BonusCalcApi.Tests/BonusCalcApi.Tests.csproj ./BonusCalcApi.Tests/
-COPY /NuGet.Config /root/.nuget/NuGet/NuGet.Config
 
 RUN dotnet restore ./BonusCalcApi/BonusCalcApi.csproj
 RUN dotnet restore ./BonusCalcApi.Tests/BonusCalcApi.Tests.csproj
