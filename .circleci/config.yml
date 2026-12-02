@@ -291,7 +291,6 @@ workflows:
       - migrate-database-staging:
           requires:
             - terraform-init-and-apply-to-staging
-            - assume-role-staging
           filters:
             branches:
               only: master
@@ -300,6 +299,7 @@ workflows:
             - "Serverless Framework"
           requires:
             - terraform-init-and-apply-to-staging
+            - migrate-database-staging
           filters:
             branches:
               only: master
