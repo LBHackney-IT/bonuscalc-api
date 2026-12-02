@@ -12,7 +12,7 @@ provider:
   vpc: ${self:custom.vpc.${opt:stage}}
   stage: ${opt:stage}
   region: eu-west-2
-  timeout: 120
+  timeout: 29
   apiKeys:
     - secureAccess:
       - api-key-${self:service}-${self:provider.stage}
@@ -39,7 +39,6 @@ functions:
       SENTRY_DSN: ${ssm:/bonuscalc-api/${self:provider.stage}/sentry-dsn}
       SENTRY_RELEASE: ${env:CIRCLE_SHA1}
       SENTRY_ENVIRONMENT: ${self:provider.stage}
-      REPAIRS_SQS_QUEUE_ARN: ${ssm:/sqs-queue/${self:provider.stage}/repairs/arn}
     events:
       - http:
           path: /{proxy+}
@@ -111,24 +110,6 @@ resources:
                       - ""
                       - - "arn:aws:s3:::"
                         - "Ref": "ServerlessDeploymentBucket"
-          - PolicyName: repairsQueueAccess
-            PolicyDocument:
-              Version: '2012-10-17'
-              Statement:
-                # Used to retry failed work order events by sending them back to the listener's queue
-                - Effect: Allow
-                  Action:
-                    - "sqs:SendMessage"
-                  Resource: ${ssm:/sqs-queue/${self:provider.stage}/repairs/arn}
-                # The queue is encrypted with a customer managed key, so sending to it also needs access to that key
-                - Effect: Allow
-                  Action:
-                    - "kms:GenerateDataKey"
-                    - "kms:Decrypt"
-                  Resource: "*"
-                  Condition:
-                    ForAnyValue:StringEquals:
-                      kms:ResourceAliases: alias/housing-${self:provider.stage}-cmk
           - PolicyName: lambdaInvocation
             PolicyDocument:
               Version: '2012-10-17'

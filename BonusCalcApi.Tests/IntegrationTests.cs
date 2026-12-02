@@ -5,10 +5,8 @@ using System.Text;
 using System.Threading.Tasks;
 using BonusCalcApi.V1.Gateways;
 using BonusCalcApi.V1.Infrastructure;
-using BonusCalcApi.V1.Gateways.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Moq;
 using Newtonsoft.Json;
 using Npgsql;
 using NUnit.Framework;
@@ -19,7 +17,6 @@ namespace BonusCalcApi.Tests
     {
         protected HttpClient Client { get; private set; }
         protected BonusCalcContext Context => _factory.Context;
-        protected Mock<IRepairsQueueGateway> RepairsQueueGatewayMock => _factory.RepairsQueueGatewayMock;
 
         private MockWebApplicationFactory<TStartup> _factory;
         private IDbContextTransaction _transaction;

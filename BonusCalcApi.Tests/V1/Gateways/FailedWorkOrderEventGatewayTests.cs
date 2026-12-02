@@ -46,38 +46,6 @@ namespace BonusCalcApi.Tests.V1.Gateways
             result.Should().BeEmpty();
         }
 
-        [Test]
-        public async Task GetFailedWorkOrderEventReturnsMatchingEvent()
-        {
-            // Arrange
-            var now = DateTime.UtcNow;
-            var expected = FailedWorkOrderEvent("10000001", "Pending", now);
-            await AddFailedWorkOrderEvents(expected, FailedWorkOrderEvent("10000002", "Pending", now));
-            BonusCalcContext.ChangeTracker.Clear(); // Make sure the event is read from the database
-
-            // Act
-            var result = await _classUnderTest.GetFailedWorkOrderEventAsync(expected.Id);
-
-            // Assert
-            result.Should().NotBeNull();
-            result.Id.Should().Be(expected.Id);
-            result.WorkOrderId.Should().Be("10000001");
-        }
-
-        [Test]
-        public async Task GetFailedWorkOrderEventReturnsNullWhenNotFound()
-        {
-            // Arrange
-            var existing = FailedWorkOrderEvent("10000001", "Pending", DateTime.UtcNow);
-            await AddFailedWorkOrderEvents(existing);
-
-            // Act
-            var result = await _classUnderTest.GetFailedWorkOrderEventAsync(existing.Id + 1);
-
-            // Assert
-            result.Should().BeNull();
-        }
-
         private async Task AddFailedWorkOrderEvents(params FailedWorkOrderEvent[] failedWorkOrderEvents)
         {
             BonusCalcContext.FailedWorkOrderEvents.AddRange(failedWorkOrderEvents);
