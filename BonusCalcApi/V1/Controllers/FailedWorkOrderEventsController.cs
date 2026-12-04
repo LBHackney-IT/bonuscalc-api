@@ -87,7 +87,7 @@ namespace BonusCalcApi.V1.Controllers
             catch (AmazonServiceException e)
             {
                 return Problem(
-                    $"The queue rejected the message: {e.ErrorCode} (HTTP {(int)e.StatusCode}, request id {e.RequestId}). {e.Message}",
+                    $"The queue rejected the message: {e.ErrorCode} (HTTP {(int) e.StatusCode}, request id {e.RequestId}). {e.Message}",
                     $"/api/v1/failed-work-order-events/{failedEventId}/retry",
                     StatusCodes.Status502BadGateway, "Bad Gateway"
                 );

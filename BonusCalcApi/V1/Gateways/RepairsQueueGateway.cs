@@ -64,7 +64,7 @@ namespace BonusCalcApi.V1.Gateways
             {
                 // SQS/KMS replied with an error, e.g. AccessDenied or KMS.AccessDeniedException
                 _logger.LogError(e, "AWS rejected failed work order event {FailedEventId} after {ElapsedMs}ms. ErrorCode: {ErrorCode}; ErrorType: {ErrorType}; HttpStatus: {HttpStatus}; RequestId: {RequestId}; QueueUrl: {QueueUrl}; Error: {ErrorMessage}",
-                    failedWorkOrderEvent.Id, stopwatch.ElapsedMilliseconds, e.ErrorCode, e.ErrorType, (int)e.StatusCode, e.RequestId, queueUrl ?? "(not set)", e.Message);
+                    failedWorkOrderEvent.Id, stopwatch.ElapsedMilliseconds, e.ErrorCode, e.ErrorType, (int) e.StatusCode, e.RequestId, queueUrl ?? "(not set)", e.Message);
                 throw;
             }
             catch (Exception e)
