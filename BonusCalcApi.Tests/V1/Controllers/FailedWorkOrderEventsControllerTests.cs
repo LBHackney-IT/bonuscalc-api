@@ -28,7 +28,7 @@ namespace BonusCalcApi.Tests.V1.Controllers
             _fixture = FixtureHelpers.Fixture;
             _getFailedWorkOrderEventsUseCaseMock = new Mock<IGetFailedWorkOrderEventsUseCase>();
 
-            _classUnderTest = new FailedWorkOrderEventsController(_getFailedWorkOrderEventsUseCaseMock.Object);
+            _classUnderTest = new FailedWorkOrderEventsController(_getFailedWorkOrderEventsUseCaseMock.Object, new Mock<IRetryFailedWorkOrderEventUseCase>().Object);
         }
 
         [Test]
