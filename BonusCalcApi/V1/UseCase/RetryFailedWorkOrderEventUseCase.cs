@@ -1,4 +1,3 @@
-using System;
 using System.Threading.Tasks;
 using BonusCalcApi.V1.Exceptions;
 using BonusCalcApi.V1.Gateways.Interfaces;
@@ -10,7 +9,7 @@ namespace BonusCalcApi.V1.UseCase
 {
     public class RetryFailedWorkOrderEventUseCase : IRetryFailedWorkOrderEventUseCase
     {
-        private const string PendingStatus = "Pending";
+        private const string ResolvedStatus = "Resolved";
 
         private readonly IFailedWorkOrderEventGateway _failedWorkOrderEventGateway;
         private readonly IRepairsQueueGateway _repairsQueueGateway;
@@ -28,36 +27,28 @@ namespace BonusCalcApi.V1.UseCase
 
         public async Task<FailedWorkOrderEvent> ExecuteAsync(int failedEventId)
         {
-            var failedWorkOrderEvent = await _failedWorkOrderEventGateway.GetFailedWorkOrderEventAsync(failedEventId);
+            var failedEvent = await _failedWorkOrderEventGateway.GetFailedWorkOrderEventAsync(failedEventId);
 
-            if (failedWorkOrderEvent is null)
-            {
-                return null;
-            }
+            if (failedEvent is null) return null;
 
-            // Once resolved, a later event for the work order may have been processed, so replaying this one could overwrite it
-            if (failedWorkOrderEvent.Status != PendingStatus)
-            {
-                throw new ResourceNotProcessableException($"Failed work order event {failedWorkOrderEvent.Id} is {failedWorkOrderEvent.Status}, so it cannot be retried");
-            }
+            EnsureCanBeRetried(failedEvent);
 
-            // Send the original message back to the listener's queue as it was received, so it is processed exactly as before.
-            // The listener resolves the failure if it succeeds, or records another attempt if it fails again.
-            try
-            {
-                await _repairsQueueGateway.SendAsync(failedWorkOrderEvent);
-            }
-            catch (Exception e)
-            {
-                _logger.LogError(e, "Failed to send failed work order event {FailedEventId} for work order {WorkOrderId} back to the listener queue. MessageGroupId: {MessageGroupId}; Error: {ErrorMessage}",
-                    failedWorkOrderEvent.Id, failedWorkOrderEvent.WorkOrderId, failedWorkOrderEvent.MessageGroupId, e.Message);
-                throw;
-            }
+            await _repairsQueueGateway.SendAsync(failedEvent);
 
             _logger.LogInformation("Sent failed work order event {FailedEventId} for work order {WorkOrderId} back to the listener queue",
-                failedWorkOrderEvent.Id, failedWorkOrderEvent.WorkOrderId);
+                failedEvent.Id, failedEvent.WorkOrderId);
 
-            return failedWorkOrderEvent;
+            return failedEvent;
+        }
+
+        // A later event may have been processed since, so replaying a resolved one could overwrite it
+        private static void EnsureCanBeRetried(FailedWorkOrderEvent failedEvent)
+        {
+            if (failedEvent.Status == ResolvedStatus)
+            {
+                throw new ResourceNotProcessableException(
+                    $"Failed work order event {failedEvent.Id} is {failedEvent.Status}, so it cannot be retried");
+            }
         }
     }
 }

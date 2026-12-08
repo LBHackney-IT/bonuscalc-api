@@ -1,5 +1,3 @@
-using System;
-using Amazon.Runtime;
 using Asp.Versioning;
 using BonusCalcApi.V1.Boundary.Response;
 using BonusCalcApi.V1.Exceptions;
@@ -44,15 +42,13 @@ namespace BonusCalcApi.V1.Controllers
         }
 
         /// <summary>
-        /// Sends a pending failed work order event back to bonuscalc-listener to be processed again.
+        /// Sends a pending or skipped failed work order event back to bonuscalc-listener to be processed again.
         /// The listener resolves it if it succeeds, or records another attempt if it fails.
         /// </summary>
         [HttpPost]
         [ProducesResponseType(typeof(FailedWorkOrderEventResponse), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(int), StatusCodes.Status404NotFound)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
-        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status504GatewayTimeout)]
+        [ProducesResponseType(typeof(string), StatusCodes.Status422UnprocessableEntity)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
         [Route("{failedEventId}/retry")]
         public async Task<IActionResult> RetryFailedWorkOrderEvent([FromRoute][Required] int failedEventId)
@@ -61,44 +57,13 @@ namespace BonusCalcApi.V1.Controllers
             {
                 var failedWorkOrderEvent = await _retryFailedWorkOrderEventUseCase.ExecuteAsync(failedEventId);
 
-                if (failedWorkOrderEvent is null)
-                {
-                    return NotFound(failedEventId);
-                }
-
-                return Ok(failedWorkOrderEvent.ToResponse());
+                return failedWorkOrderEvent is null
+                    ? NotFound(failedEventId)
+                    : Ok(failedWorkOrderEvent.ToResponse());
             }
-            catch (ResourceNotProcessableException e)
+            catch (ResourceNotProcessableException)
             {
-                return Problem(
-                    e.Message,
-                    $"/api/v1/failed-work-order-events/{failedEventId}/retry",
-                    StatusCodes.Status422UnprocessableEntity, "Unprocessable Entity"
-                );
-            }
-            catch (TimeoutException e)
-            {
-                return Problem(
-                    $"{e.Message}. No response from the queue, which usually means a network problem rather than permissions.",
-                    $"/api/v1/failed-work-order-events/{failedEventId}/retry",
-                    StatusCodes.Status504GatewayTimeout, "Gateway Timeout"
-                );
-            }
-            catch (AmazonServiceException e)
-            {
-                return Problem(
-                    $"The queue rejected the message: {e.ErrorCode} (HTTP {(int) e.StatusCode}, request id {e.RequestId}). {e.Message}",
-                    $"/api/v1/failed-work-order-events/{failedEventId}/retry",
-                    StatusCodes.Status502BadGateway, "Bad Gateway"
-                );
-            }
-            catch (AmazonClientException e)
-            {
-                return Problem(
-                    $"Could not reach the queue: {e.InnerException?.Message ?? e.Message}",
-                    $"/api/v1/failed-work-order-events/{failedEventId}/retry",
-                    StatusCodes.Status502BadGateway, "Bad Gateway"
-                );
+                return UnprocessableEntity("Resolved events cannot be reprocessed");
             }
         }
     }

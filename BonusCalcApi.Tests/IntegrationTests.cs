@@ -3,10 +3,12 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using Amazon.SQS;
 using BonusCalcApi.V1.Gateways;
 using BonusCalcApi.V1.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Moq;
 using Newtonsoft.Json;
 using Npgsql;
 using NUnit.Framework;
@@ -17,6 +19,7 @@ namespace BonusCalcApi.Tests
     {
         protected HttpClient Client { get; private set; }
         protected BonusCalcContext Context => _factory.Context;
+        protected Mock<IAmazonSQS> MockSqs => _factory.MockSqs;
 
         private MockWebApplicationFactory<TStartup> _factory;
         private IDbContextTransaction _transaction;
