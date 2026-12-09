@@ -1,8 +1,11 @@
+using Amazon.SQS;
 using BonusCalcApi.V1.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace BonusCalcApi.Tests
 {
@@ -28,7 +31,11 @@ namespace BonusCalcApi.Tests
 
                 dbContext.Database.Migrate();
             });
+
+            // Replaces the real client so tests never send to AWS
+            builder.ConfigureTestServices(services => services.AddSingleton(MockSqs.Object));
         }
         public BonusCalcContext Context { get; set; }
+        public Mock<IAmazonSQS> MockSqs { get; } = new Mock<IAmazonSQS>();
     }
 }

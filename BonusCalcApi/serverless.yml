@@ -39,6 +39,7 @@ functions:
       SENTRY_DSN: ${ssm:/bonuscalc-api/${self:provider.stage}/sentry-dsn}
       SENTRY_RELEASE: ${env:CIRCLE_SHA1}
       SENTRY_ENVIRONMENT: ${self:provider.stage}
+      REPAIRS_SQS_QUEUE_ARN: ${ssm:/sqs-queue/${self:provider.stage}/repairs/arn}
     events:
       - http:
           path: /{proxy+}
@@ -110,6 +111,22 @@ resources:
                       - ""
                       - - "arn:aws:s3:::"
                         - "Ref": "ServerlessDeploymentBucket"
+          - PolicyName: repairsQueueAccess
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action:
+                    - "sqs:SendMessage"
+                  Resource: ${ssm:/sqs-queue/${self:provider.stage}/repairs/arn}
+                - Effect: Allow
+                  Action:
+                    - "kms:GenerateDataKey"
+                    - "kms:Decrypt"
+                  Resource: "*"
+                  Condition:
+                    ForAnyValue:StringEquals:
+                      kms:ResourceAliases: alias/housing-${self:provider.stage}-cmk
           - PolicyName: lambdaInvocation
             PolicyDocument:
               Version: '2012-10-17'

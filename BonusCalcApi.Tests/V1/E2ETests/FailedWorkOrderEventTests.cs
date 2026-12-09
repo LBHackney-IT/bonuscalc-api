@@ -1,11 +1,14 @@
+using Amazon.SQS.Model;
 using BonusCalcApi.V1.Boundary.Response;
 using BonusCalcApi.V1.Infrastructure;
 using FluentAssertions;
+using Moq;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace BonusCalcApi.Tests.V1.E2ETests
@@ -46,6 +49,25 @@ namespace BonusCalcApi.Tests.V1.E2ETests
             // Assert
             code.Should().Be(HttpStatusCode.OK);
             response.Should().BeEmpty();
+        }
+
+        [Test]
+        public async Task CanRetryAFailedWorkOrderEvent()
+        {
+            // Arrange
+            Environment.SetEnvironmentVariable("REPAIRS_SQS_QUEUE_ARN", "arn:aws:sqs:eu-west-2:000000000000:test.fifo");
+            var failedEvent = await SeedFailedWorkOrderEvent("10000001", "Pending");
+
+            // Act
+            var (code, response) = await Post<FailedWorkOrderEventResponse>($"/api/v1/failed-work-order-events/{failedEvent.Id}/retry", null);
+
+            // Assert
+            code.Should().Be(HttpStatusCode.OK);
+            response.Id.Should().Be(failedEvent.Id);
+
+            MockSqs.Verify(x => x.SendMessageAsync(
+                It.Is<SendMessageRequest>(r => r.MessageBody == failedEvent.MessageBody),
+                It.IsAny<CancellationToken>()), Times.Once);
         }
 
         private async Task<FailedWorkOrderEvent> SeedFailedWorkOrderEvent(string workOrderId, string status)

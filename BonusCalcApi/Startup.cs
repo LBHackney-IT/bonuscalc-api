@@ -4,8 +4,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using BonusCalcApi.V1.Controllers;
+using Amazon.SQS;
 using Amazon.XRay.Recorder.Handlers.AwsSdk;
+using BonusCalcApi.V1.Controllers;
 using BonusCalcApi.V1.Controllers.Helpers;
 using BonusCalcApi.V1.Gateways;
 using BonusCalcApi.V1.Gateways.Interfaces;
@@ -174,10 +175,18 @@ namespace BonusCalcApi
             services.AddScoped<IOvertimeSummaryGateway, OvertimeSummaryGateway>();
             services.AddScoped<ITimesheetGateway, TimesheetGateway>();
             services.AddScoped<IPayElementTypeGateway, PayElementTypeGateway>();
+            services.AddScoped<IRepairsQueueGateway, RepairsQueueGateway>();
             services.AddScoped<ISchemeGateway, SchemeGateway>();
             services.AddScoped<ISummaryGateway, SummaryGateway>();
             services.AddScoped<IWeekGateway, WeekGateway>();
             services.AddScoped<IWorkElementGateway, WorkElementGateway>();
+
+            // Fail fast rather than hang if the queue can't be reached
+            services.AddSingleton<IAmazonSQS>(_ => new AmazonSQSClient(new AmazonSQSConfig
+            {
+                Timeout = TimeSpan.FromSeconds(10),
+                MaxErrorRetry = 1
+            }));
         }
 
         private static void RegisterUseCases(IServiceCollection services)
@@ -188,6 +197,7 @@ namespace BonusCalcApi
             services.AddTransient<IGetBonusPeriodUseCase, GetBonusPeriodUseCase>();
             services.AddTransient<IGetCurrentBonusPeriodsUseCase, GetCurrentBonusPeriodsUseCase>();
             services.AddTransient<IGetFailedWorkOrderEventsUseCase, GetFailedWorkOrderEventsUseCase>();
+            services.AddTransient<IRetryFailedWorkOrderEventUseCase, RetryFailedWorkOrderEventUseCase>();
             services.AddTransient<IGetBandChangeUseCase, GetBandChangeUseCase>();
             services.AddTransient<IGetBandChangesUseCase, GetBandChangesUseCase>();
             services.AddTransient<IGetBandChangeAuthorisationsUseCase, GetBandChangeAuthorisationsUseCase>();

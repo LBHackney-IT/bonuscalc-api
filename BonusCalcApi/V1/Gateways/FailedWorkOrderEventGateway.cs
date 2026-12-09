@@ -22,5 +22,10 @@ namespace BonusCalcApi.V1.Gateways
                 .OrderByDescending(f => f.LastFailedAt)
                 .ToListAsync();
         }
+
+        public async Task<FailedWorkOrderEvent> GetFailedWorkOrderEventAsync(int id)
+        {
+            return await _context.FailedWorkOrderEvents.FindAsync(id);
+        }
     }
 }
